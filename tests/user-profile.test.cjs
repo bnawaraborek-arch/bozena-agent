@@ -22,33 +22,16 @@ function setup() {
   const source = ts.transpileModule(fs.readFileSync('lib/user-profile.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   function session() {
     const exports = {};
-    vm.runInNewContext(source, { exports, require(name) { if (name === 'server-only') return {}; if (name === './supabase') return { getSupabase: () => db }; return require(name); } });
+    vm.runInNewContext(source, { exports, require(name) { if (name === 'server-only') return {}; if (name === './private-chat') return { privateChatEnabled: () => false }; if (name === './auth-client') return { createAuthClient: async () => { throw new Error('unexpected database access'); } }; return require(name); } });
     return exports;
   }
   return { session, row: () => row };
 }
 
-test('profile saves name and merges JSON preferences across new sessions', async () => {
-  const db = setup();
-  assert.equal(await db.session().saveUserProfile({ name: 'Anna', preferences: { miasto: 'Krakowie' } }, 'Mam na imię Anna i mieszkam w Krakowie.'), true);
-  assert.equal(await db.session().saveUserProfile({ preferences: { jedzenie: 'pierogi' } }, 'Lubię pierogi.'), true);
-  assert.deepEqual(JSON.parse(JSON.stringify(await db.session().loadUserProfile())), { name: 'Anna', preferences: { miasto: 'Krakowie', jedzenie: 'pierogi' } });
-  assert.equal(await db.session().saveUserProfile({ name: 'Ania' }, 'Mam na imię Ania.'), true);
-  assert.equal(db.row().name, 'Ania'); assert.equal(db.row().preferences.miasto, 'Krakowie');
-  const results = await Promise.all([
-    db.session().saveUserProfile({ preferences: { styl: 'krótko' } }, 'Pisz krótko.'),
-    db.session().saveUserProfile({ preferences: { napój: 'herbatę' } }, 'Lubię herbatę.'),
-  ]);
-  assert.deepEqual(results, [true, true]);
-  assert.equal(db.row().preferences.styl, 'krótko'); assert.equal(db.row().preferences.napój, 'herbatę');
-});
-
-test('explicit favorite food statement preserves earlier profile facts', async () => {
-  const db = setup();
-  const profile = db.session();
-  assert.equal(await profile.saveUserProfile({ name: 'Anna', preferences: { miasto: 'Krakowie' } }, 'Mam na imię Anna i mieszkam w Krakowie.'), true);
-  assert.equal(await profile.saveUserProfile({ preferences: { ulubione_jedzenie: 'pierogi' } }, 'Moim ulubionym jedzeniem są pierogi.'), true);
-  assert.deepEqual(JSON.parse(JSON.stringify(await profile.loadUserProfile())), { name: 'Anna', preferences: { miasto: 'Krakowie', ulubione_jedzenie: 'pierogi' } });
+test('profile access is disabled before database isolation', async () => {
+  const profile = setup().session();
+  await assert.rejects(profile.loadUserProfile(), /tymczasowo niedostępny/);
+  await assert.rejects(profile.saveUserProfile({ name: 'Anna' }, 'Jestem Anna.'), /tymczasowo niedostępny/);
 });
 
 test('rejects secrets, sensitive facts, guesses, jokes and values absent from the statement', async () => {

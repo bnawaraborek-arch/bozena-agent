@@ -7,6 +7,7 @@ import { AgentProgress } from './agent-progress';
 import { MessageText } from './message-text';
 import { KnowledgeSources, stripKnowledgeMarkers } from './knowledge-sources';
 import { useConversationHistory, type Conversation } from './use-conversation-history';
+import { TemporaryChat } from './temporary-chat';
 
 type ChatMessage = UIMessage<{ visionModelId?: string | null; generatedImage?: boolean; imageModelId?: string | null }>;
 const transport = new DefaultChatTransport<ChatMessage>({
@@ -237,49 +238,5 @@ function Chat({ onLogout }: { onLogout: () => void }) {
 }
 
 export default function Home() {
-  const [authenticated, setAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    fetch('/api/session', { cache: 'no-store' }).then(r => setAuthenticated(r.ok))
-      .catch(() => setError('Nie udało się sprawdzić sesji.')).finally(() => setLoading(false));
-  }, []);
-  async function logout() {
-    setError('');
-    try {
-      const response = await fetch('/api/logout', { method: 'POST' });
-      if (!response.ok) throw new Error();
-      setAuthenticated(false);
-    } catch { setError('Nie udało się wyjść. Spróbuj ponownie.'); }
-  }
-  if (loading) return <main><p>Sprawdzanie sesji…</p></main>;
-  if (authenticated) return <><Chat onLogout={() => void logout()} />{error && <p role="alert">{error}</p>}</>;
-  return <main className="login-page"><div className="login-card">
-    <span className="eyebrow">Twoja przestrzeń do pracy z AI</span>
-    <h1>BONA<span>.AI</span></h1>
-    <p>Twój osobisty asystent AI.<br />Wyszukuje, analizuje i tworzy.</p>
-    <h2>Witaj w Studio</h2><p>Wpisz hasło, aby kontynuować.</p>
-    <form onSubmit={async event => {
-      event.preventDefault();
-      setBusy(true);
-      setError('');
-      try {
-        const response = await fetch('/api/login', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }),
-        });
-        setPassword('');
-        if (response.ok) setAuthenticated(true);
-        else setError(await response.text());
-      } catch { setError('Błąd połączenia. Spróbuj ponownie.'); }
-      finally { setBusy(false); }
-    }}>
-      <label htmlFor="password">Hasło</label>
-      <input id="password" type="password" autoComplete="current-password" required
-        value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
-      <button disabled={busy} type="submit">Wejdź</button>
-      {error && <p role="alert">{error}</p>}
-    </form>
-  </div></main>;
+  return <TemporaryChat />;
 }

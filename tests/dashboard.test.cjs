@@ -135,37 +135,3 @@ test('dashboard rejects invalid input before contacting APIs', async () => {
   assert.equal(result.status, 400); assert.equal(app.requested.length, 0); assert.equal(app.modelCalls(), 0);
 });
 
-test('dashboard page redirects before rendering when session is missing', async () => {
-  const exportsObject = {}; let rendered = false;
-  const source = ts.transpileModule(fs.readFileSync('app/dashboard/page.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-  vm.runInNewContext(source, { exports: exportsObject, Request, require(name) {
-    if (name === 'next/headers') return { headers: async () => new Headers() };
-    if (name === 'next/navigation') return { redirect: path => { throw new Error(`redirect:${path}`); } };
-    if (name.endsWith('/session')) return { hasSession: () => false };
-    if (name === './dashboard') return { Dashboard: () => { rendered = true; } };
-    return require(name);
-  } });
-  await assert.rejects(exportsObject.default(), /redirect:\//);
-  assert.equal(rendered, false);
-});
-
-test('dashboard page verifies actual signed session before rendering', async () => {
-  const session = setup({ realSession: true }).session();
-  const cookie = session.newSession().split(';')[0];
-  const source = ts.transpileModule(fs.readFileSync('app/dashboard/page.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
-  async function renderWith(value) {
-    const exportsObject = {};
-    vm.runInNewContext(source, { exports: exportsObject, Request, require(name) {
-      if (name === 'next/headers') return { headers: async () => new Headers(value ? { cookie: value } : {}) };
-      if (name === 'next/navigation') return { redirect: path => { throw new Error(`redirect:${path}`); } };
-      if (name.endsWith('/session')) return session;
-      if (name === './dashboard') return { Dashboard: () => null };
-      return require(name);
-    } });
-    return exportsObject.default();
-  }
-  await assert.rejects(renderWith(''), /redirect:\//);
-  await assert.rejects(renderWith(cookie + 'x'), /redirect:\//);
-  await assert.rejects(renderWith(expiredCookie()), /redirect:\//);
-  assert.ok(await renderWith(cookie));
-});

@@ -96,6 +96,9 @@ h2 { font-size: 1.25rem; letter-spacing: -.02em; }
 .login-card form { display: grid; gap: 10px; margin-top: 24px; }
 .login-card label { margin: 0; }
 .login-card button { margin-top: 6px; }
+.login-tabs { display: flex; gap: 8px; margin-top: 20px; }
+.login-tabs button { flex: 1; background: #f1edea; color: #555568; }
+.login-tabs button[aria-pressed=true] { background: #bd176f; color: #fff; }
 @media (max-width: 600px) {
   .header-actions { max-width: 140px; }
   .travel-form, .travel-grid { grid-template-columns: 1fr; }
