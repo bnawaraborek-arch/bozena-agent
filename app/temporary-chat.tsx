@@ -42,7 +42,7 @@ function Conversation({ userId }: { userId: string }) {
 }
 
 export function TemporaryChat() {
-  const [session, setSession] = useState<{ id: string; email: string | null } | null>(null);
+  const [session, setSession] = useState<{ id: string; email: string | null; name: string | null; avatar: string | null } | null>(null);
   const [error, setError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   const [privateReady, setPrivateReady] = useState(false);
@@ -57,7 +57,7 @@ export function TemporaryChat() {
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (typeof data.id !== 'string') throw new Error();
-        if (active && current === sequence) setSession({ id: data.id, email: typeof data.email === 'string' ? data.email : null });
+        if (active && current === sequence) setSession({ id: data.id, email: typeof data.email === 'string' ? data.email : null, name: typeof data.name === 'string' ? data.name : null, avatar: typeof data.avatar === 'string' ? data.avatar : null });
       } catch { if (active && current === sequence) { setSession(null); setError('Nie udało się sprawdzić sesji. Zaloguj się ponownie.'); } }
     }
     function onFocus() { setSession(null); void checkSession(); }
@@ -79,7 +79,7 @@ export function TemporaryChat() {
   }
   return <main className="studio">
     <header className="studio-header"><div><span className="eyebrow">Twoja przestrzeń do pracy z AI</span><h1>BONA<span>.AI</span></h1><p>Twój osobisty asystent AI.</p></div>
-      <div className="header-actions">{session?.email && <span>{session.email}</span>}<button className="logout" disabled={loggingOut} onClick={() => void logout()}>Wyloguj się</button></div></header>
+      <div className="header-actions">{session?.avatar && <img src={session.avatar} alt="Zdjęcie profilowe" width={36} height={36} style={{ borderRadius: '50%' }} />}{(session?.name || session?.email) && <span>{session.name || session.email}</span>}<button className="logout" disabled={loggingOut} onClick={() => void logout()}>Wyloguj się</button></div></header>
     {error && <p role="alert">{error}</p>}
     {session && !loggingOut && (privateReady ? <PrivateConversation key={session.id} userId={session.id} /> : <Conversation key={session.id} userId={session.id} />)}
   </main>;

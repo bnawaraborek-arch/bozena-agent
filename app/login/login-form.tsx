@@ -1,11 +1,12 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => { if (new URLSearchParams(window.location.search).has('oauth_error')) setError('Logowanie przez Google nie powiodło się lub zostało anulowane. Spróbuj ponownie.'); }, []);
   const [message, setMessage] = useState('');
   const [register, setRegister] = useState(false);
   async function submit() {
@@ -29,5 +30,5 @@ export function LoginForm() {
     <label htmlFor="password">Hasło</label><input id="password" type="password" autoComplete={register ? 'new-password' : 'current-password'} required value={password} onChange={event => setPassword(event.target.value)} disabled={busy} />
     <button type="submit" disabled={busy}>{busy ? 'Chwileczkę…' : register ? 'Załóż konto' : 'Zaloguj się'}</button>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
-  </form></>;
+  </form><form action="/auth/google" method="post"><button type="submit" disabled={busy}>Zaloguj przez Google</button></form></>;
 }
